@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/application";
-import Component from "@ember/component";
+import Component, { getComponentTemplate } from "@ember/component";
 import Ember from "ember";
 const { Logger } = Ember;
 
@@ -32,9 +32,16 @@ export default function getRenderComponent(emberObject) {
 
 function lookupComponent(owner, name) {
   let componentLookupKey = `component:${name}`;
-  let layoutLookupKey = `template:components/${name}`;
-  let layout = owner.lookup(layoutLookupKey);
   let component = owner.factoryFor(componentLookupKey);
+
+  // Co-located templates are associated with the component class itself and
+  // are not resolvable as `template:components/<name>`, so read them off the
+  // class first — the same order Ember's own `lookupComponentPair` uses.
+  let layout = component && component.class && getComponentTemplate(component.class);
+
+  if (!layout) {
+    layout = owner.lookup(`template:components/${name}`);
+  }
 
   if (layout && !component) {
     owner.register(componentLookupKey, Component);
